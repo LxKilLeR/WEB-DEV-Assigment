@@ -1,65 +1,59 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { StaggeredGrid } from "@/components/motion/StaggeredGrid";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SkeletonTile } from "@/components/ui/SkeletonTile";
+import { HeroTile } from "@/components/dashboard/HeroTile";
+import { CourseTiles } from "@/components/dashboard/CourseTiles";
+import { ActivityTile } from "@/components/dashboard/ActivityTile";
+import { AIInsightsPanel } from "@/components/dashboard/AIInsightsPanel";
+import { StatsTile } from "@/components/dashboard/StatsTile";
 
+/**
+ * Dashboard root — async Server Component.
+ *
+ * Data is NOT awaited here; promises are passed into each tile
+ * which suspends individually inside its own Suspense boundary.
+ * This maximises streaming: the static shell (heading, grid layout)
+ * renders instantly while each section loads in parallel.
+ */
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen">
+      <SectionHeading
+        title="Dashboard"
+        description="Your learning overview and AI-driven insights."
+      />
+
+      <StaggeredGrid>
+        {/* Hero — suspends on greeting logic only, very fast */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 lg:col-span-3 min-h-[220px]" lines={2} />}>
+          <HeroTile />
+        </Suspense>
+
+        {/* Stats — suspends on study_stats query */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 lg:col-span-1 min-h-[180px]" lines={4} />}>
+          <StatsTile />
+        </Suspense>
+
+        {/* AI Insights — independent boundary */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 min-h-[180px]" lines={3} />}>
+          <AIInsightsPanel />
+        </Suspense>
+
+        {/* Activity Heatmap — independent boundary */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 min-h-[160px]" lines={2} />}>
+          <ActivityTile />
+        </Suspense>
+
+        {/* Courses — each card suspends independently */}
+        <Suspense fallback={
+          <>
+            {[...Array(4)].map((_, i) => <SkeletonTile key={i} lines={3} />)}
+          </>
+        }>
+          <CourseTiles />
+        </Suspense>
+      </StaggeredGrid>
     </div>
   );
 }
