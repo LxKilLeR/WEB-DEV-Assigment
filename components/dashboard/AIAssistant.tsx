@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { X, Send, Sparkles, BrainCircuit, Bot, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ export const AIAssistant = () => {
   const [isTyping, setIsTyping] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const accumulatedRef = useRef("");
 
   // Subscribe to global event to trigger assistant
   useEffect(() => {
@@ -64,7 +65,7 @@ export const AIAssistant = () => {
     }
   }, [inputValue]);
 
-  const handleSend = async (text: string) => {
+  const handleSend = useCallback(async (text: string) => {
     if (!text.trim()) return;
 
     const userMsg: Message = {
@@ -98,24 +99,25 @@ export const AIAssistant = () => {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let done = false;
-      let accumulatedText = "";
+      accumulatedRef.current = "";
 
       setIsTyping(false);
 
       while (!done) {
         const { value, done: doneReading } = await reader.read();
         done = doneReading;
-        accumulatedText += decoder.decode(value);
+        accumulatedRef.current += decoder.decode(value);
         setMessages((prev) =>
           prev.map((msg) =>
-            msg.id === aiMsgId ? { ...msg, text: accumulatedText } : msg
+            msg.id === aiMsgId ? { ...msg, text: accumulatedRef.current } : msg
           )
         );
       }
-    } catch (error: any) {
-      console.error("[AI Chat Streaming Error]", error);
+    } catch (error) {
+      const err = error instanceof Error ? error : new Error(String(error));
+      console.error("[AI Chat Streaming Error]", err);
       const errorMessage =
-        error.message ||
+        err.message ||
         "Unable to generate response. Please check if GEMINI_API_KEY is configured.";
       setMessages((prev) =>
         prev.map((msg) =>
@@ -126,7 +128,7 @@ export const AIAssistant = () => {
       );
       setIsTyping(false);
     }
-  };
+  }, [messages]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -136,7 +138,7 @@ export const AIAssistant = () => {
   };
 
   const renderMessageText = (text: string) => {
-    let f = text
+    const f = text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -160,7 +162,7 @@ export const AIAssistant = () => {
 
   return (
     <>
-      {/* ── Floating Trigger Button ── fixed bottom-right, fully independent */}
+      {/* Floating Trigger Button */}
       <AnimatePresence>
         {!isOpen && (
           <motion.button
@@ -179,7 +181,7 @@ export const AIAssistant = () => {
         )}
       </AnimatePresence>
 
-      {/* ── Chat Modal ── fixed position, lowered to 56% so top is never clipped */}
+      {/* Chat Modal */}
       <AnimatePresence>
         {isOpen && (
           <motion.div

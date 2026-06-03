@@ -119,6 +119,7 @@ export const CommandPalette = ({
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => inputRef.current?.focus(), 50);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedIndex(0);
       setQuery("");
     }

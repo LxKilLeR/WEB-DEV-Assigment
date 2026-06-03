@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCourses } from "@/lib/supabase/queries";
 import { insertCourse } from "@/lib/supabase/mutations";
-import { requireAuth } from "@/lib/supabase/auth";
+import { apiRequireAuth } from "@/lib/supabase/auth";
 import { CreateCourseSchema } from "@/types/course";
 import { ok, err, paginated } from "@/types/api";
 
 // GET /api/courses
 export async function GET(request: NextRequest) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const { searchParams } = request.nextUrl;
     const limit = Math.min(parseInt(searchParams.get("limit") ?? "20"), 100);
@@ -19,18 +19,17 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(paginated(slice, courses.length, limit, offset));
   } catch (e) {
-    // requireAuth throws a NEXT_REDIRECT, let it propagate
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Failed to fetch courses"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Failed to fetch courses"), { status: 500 });
   }
 }
 
 // POST /api/courses
 export async function POST(request: NextRequest) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const body = await request.json();
     const parsed = CreateCourseSchema.safeParse(body);
@@ -50,9 +49,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(ok(course), { status: 201 });
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }

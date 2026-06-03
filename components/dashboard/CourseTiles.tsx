@@ -1,46 +1,24 @@
 "use client";
 
+import { use, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Spotlight } from "@/components/ui/Spotlight";
 import { fadeUp } from "@/lib/motion/fadeUpVariants";
 import { Code2, PenTool, Layout, Terminal, Database, Clock, TrendingUp } from "lucide-react";
-import { useEffect, useState } from "react";
 import { LinkPreview } from "@/components/ui/link-preview";
+import type { Course } from "@/types/course";
 
-type Course = {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  progress: number;
-  icon_name: string;
-  estimated_hours: number;
-  url: string;
-  created_at: string;
-};
+interface CourseTilesProps {
+  coursesPromise: Promise<Course[]>;
+}
 
-export const CourseTiles = () => {
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
+export const CourseTiles = ({ coursesPromise }: CourseTilesProps) => {
+  const courses = use(coursesPromise);
   const [isMounted, setIsMounted] = useState(false);
 
-  const fetchCourses = () => {
-    fetch("/api/courses")
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.data) {
-          setCourses(resData.data);
-        }
-      })
-      .catch((err) => console.error("Error loading courses:", err))
-      .finally(() => setLoading(false));
-  };
-
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
-    fetchCourses();
-    window.addEventListener("activity-logged", fetchCourses);
-    return () => window.removeEventListener("activity-logged", fetchCourses);
   }, []);
 
   const getIcon = (name: string) => {
@@ -76,10 +54,6 @@ export const CourseTiles = () => {
         return "rgba(99, 102, 241, 0.15)";
     }
   };
-
-  if (loading) {
-    return null; // Let the Suspense boundary in page.tsx handle skeleton fallbacks
-  }
 
   return (
     <>

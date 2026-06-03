@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { fadeUp } from "@/lib/motion/fadeUpVariants";
 import { BrainCircuit, Sparkles, Clock, Compass } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export const AIInsightsPanel = () => {
   const [activeTab, setActiveTab] = useState<"insights" | "schedule">("insights");

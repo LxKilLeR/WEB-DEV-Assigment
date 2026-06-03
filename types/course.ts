@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { Database } from "./database";
 
-// ── Raw DB type ──────────────────────────────────────────────
+// Raw DB type
 export type CourseRow = Database["public"]["Tables"]["courses"]["Row"];
 
-// ── Zod Schemas ──────────────────────────────────────────────
+// Zod Schemas
 export const CourseSchema = z.object({
   id: z.string().uuid(),
   title: z.string().min(1).max(200),
@@ -24,7 +24,7 @@ export const CreateCourseSchema = CourseSchema.omit({
 
 export const UpdateCourseSchema = CreateCourseSchema.partial();
 
-// ── Domain Types ─────────────────────────────────────────────
+// Domain Types
 export type Course = z.infer<typeof CourseSchema>;
 export type CreateCourseInput = z.infer<typeof CreateCourseSchema>;
 export type UpdateCourseInput = z.infer<typeof UpdateCourseSchema>;

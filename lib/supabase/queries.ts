@@ -4,21 +4,43 @@ import { Course } from "@/types/course";
 import { User, StudyStats } from "@/types/user";
 import { ActivityLog } from "@/types/activity";
 
-// ── Courses ──────────────────────────────────────────────────
+// Courses
+
+type CourseWithProgressQueryResult = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  icon_name: string;
+  estimated_hours: number;
+  url: string;
+  created_at: string;
+  user_courses: { progress: number }[];
+};
 
 /** Fetch all courses. Deduplicated per request via React cache(). */
 export const getCourses = cache(async (): Promise<Course[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("courses")
-    .select("*")
+    .select("*, user_courses(progress)")
     .order("created_at", { ascending: true });
 
   if (error) {
     console.error("[getCourses]", error.message);
     return [];
   }
-  return data as Course[];
+
+  const rows = (data as unknown as CourseWithProgressQueryResult[]) || [];
+  return rows.map((row) => {
+    const userCourse = row.user_courses?.[0];
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { user_courses, ...courseData } = row;
+    return {
+      ...courseData,
+      progress: userCourse ? userCourse.progress : 0,
+    };
+  }) as Course[];
 });
 
 /** Fetch a single course by ID. */
@@ -27,16 +49,24 @@ export const getCourseById = cache(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("courses")
-      .select("*")
+      .select("*, user_courses(progress)")
       .eq("id", id)
       .single();
 
-    if (error) return null;
-    return data as Course;
+    if (error || !data) return null;
+
+    const row = data as unknown as CourseWithProgressQueryResult;
+    const userCourse = row.user_courses?.[0];
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { user_courses, ...courseData } = row;
+    return {
+      ...courseData,
+      progress: userCourse ? userCourse.progress : 0,
+    } as Course;
   }
 );
 
-// ── Users ─────────────────────────────────────────────────────
+// Users
 
 /** Fetch the current authenticated user's profile. */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
@@ -58,7 +88,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   return data as User;
 });
 
-// ── Study Stats ───────────────────────────────────────────────
+// Study Stats
 
 /** Fetch study stats for the current user. */
 export const getCurrentUserStats = cache(
@@ -82,7 +112,7 @@ export const getCurrentUserStats = cache(
   }
 );
 
-// ── Activity Logs ─────────────────────────────────────────────
+// Activity Logs
 
 /** Fetch recent activity logs for the current user. */
 export const getActivityLogs = cache(
@@ -110,7 +140,7 @@ export const getActivityLogs = cache(
   }
 );
 
-// ── Parallel Dashboard Fetch ─────────────────────────────────
+// Parallel Dashboard Fetch
 
 /**
  * Fetches all dashboard data in parallel using Promise.all().

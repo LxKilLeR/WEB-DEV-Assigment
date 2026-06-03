@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getCurrentUserStats } from "@/lib/supabase/queries";
-import { requireAuth } from "@/lib/supabase/auth";
+import { apiRequireAuth } from "@/lib/supabase/auth";
 import { ok, err } from "@/types/api";
 
 // GET /api/stats
 export async function GET() {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const stats = await getCurrentUserStats();
     if (!stats) {
@@ -18,9 +18,9 @@ export async function GET() {
 
     return NextResponse.json(ok(stats));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Failed to fetch stats"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Failed to fetch stats"), { status: 500 });
   }
 }

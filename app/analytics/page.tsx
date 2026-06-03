@@ -2,7 +2,6 @@
 
 import { motion } from "framer-motion";
 import { Spotlight } from "@/components/ui/Spotlight";
-import { fadeUp } from "@/lib/motion/fadeUpVariants";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Clock, Trophy, TrendingUp, Sparkles, Calendar, Activity } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -47,14 +46,14 @@ export default function AnalyticsPage() {
   const linePoints = "0,120 50,110 100,85 150,90 200,60 250,55 300,30 350,38 400,10";
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen">
+    <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen overflow-x-hidden min-w-0">
       <SectionHeading
         title="Learning Analytics"
         description="Detailed review of your progress, velocity, and focus intervals."
       />
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 select-none">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 mb-8 select-none">
         <Spotlight glowColor="rgba(99, 102, 241, 0.12)" className="border-white/5 bg-zinc-950/40">
           <div className="flex items-center gap-2.5 text-foreground/50 mb-3">
             <Clock size={16} className="text-indigo-400" />
@@ -86,7 +85,7 @@ export default function AnalyticsPage() {
           <p className="text-[10px] text-purple-400 font-bold mt-2">2 modules finished recently</p>
         </Spotlight>
 
-        <Spotlight glowColor="rgba(6, 182, 212, 0.12)" className="border-white/5 bg-zinc-950/40 sm:col-span-2 lg:col-span-1">
+        <Spotlight glowColor="rgba(6, 182, 212, 0.12)" className="border-white/5 bg-zinc-950/40 sm:col-span-2 xl:col-span-1">
           <div className="flex items-center gap-2.5 text-foreground/50 mb-3">
             <TrendingUp size={16} className="text-cyan-400" />
             <span className="text-xs font-bold uppercase tracking-wider">Study Velocity</span>
@@ -99,9 +98,9 @@ export default function AnalyticsPage() {
         </Spotlight>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-8">
         {/* Weekly Focus Bar Chart */}
-        <Spotlight glowColor="rgba(99, 102, 241, 0.1)" className="lg:col-span-2 border-white/5 bg-zinc-950/40">
+        <Spotlight glowColor="rgba(99, 102, 241, 0.1)" className="xl:col-span-2 border-white/5 bg-zinc-950/40">
           <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-2 text-foreground/80">
               <Activity size={14} className="text-indigo-400" />

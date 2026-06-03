@@ -39,7 +39,7 @@ export const ClientLayoutShell = ({ children }: ClientLayoutShellProps) => {
   return (
     <div 
       onMouseMove={handleGlobalMouseMove}
-      className="relative flex-1 flex flex-col h-screen overflow-hidden"
+      className="relative flex-1 flex flex-col h-screen overflow-hidden max-w-full min-w-0"
     >
       {/* Background Layer 1 & 2: GPU Shader Background */}
       <WebGLShader />
@@ -49,7 +49,7 @@ export const ClientLayoutShell = ({ children }: ClientLayoutShellProps) => {
 
       {/* Background Layer 4: Interactive cursor glow follow */}
       <motion.div
-        className="pointer-events-none fixed -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-cyan-500/5 via-indigo-500/5 to-purple-500/5 blur-[95px] z-[-15]"
+        className="pointer-events-none fixed -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-cyan-500/5 via-indigo-500/5 to-purple-500/5 blur-[95px] z-[-15] hidden sm:block"
         style={{
           left: glowX,
           top: glowY,
@@ -71,7 +71,7 @@ export const ClientLayoutShell = ({ children }: ClientLayoutShellProps) => {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 overflow-y-auto pb-20 md:pb-4">
+      <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden pb-20 md:pb-4 max-w-full">
         {children}
       </main>
 

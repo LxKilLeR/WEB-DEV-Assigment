@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCourseById } from "@/lib/supabase/queries";
 import { updateCourse, deleteCourse } from "@/lib/supabase/mutations";
-import { requireAuth } from "@/lib/supabase/auth";
+import { apiRequireAuth } from "@/lib/supabase/auth";
 import { UpdateCourseSchema } from "@/types/course";
 import { ok, err } from "@/types/api";
 
@@ -10,7 +10,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 // GET /api/courses/[id]
 export async function GET(_: NextRequest, ctx: RouteContext) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
     const { id } = await ctx.params;
 
     const course = await getCourseById(id);
@@ -22,17 +22,17 @@ export async function GET(_: NextRequest, ctx: RouteContext) {
 
     return NextResponse.json(ok(course));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }
 
 // PATCH /api/courses/[id]
 export async function PATCH(request: NextRequest, ctx: RouteContext) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
     const { id } = await ctx.params;
 
     const body = await request.json();
@@ -55,17 +55,17 @@ export async function PATCH(request: NextRequest, ctx: RouteContext) {
 
     return NextResponse.json(ok(course));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }
 
 // DELETE /api/courses/[id]
 export async function DELETE(_: NextRequest, ctx: RouteContext) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
     const { id } = await ctx.params;
 
     const success = await deleteCourse(id);
@@ -77,9 +77,9 @@ export async function DELETE(_: NextRequest, ctx: RouteContext) {
 
     return new Response(null, { status: 204 });
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }

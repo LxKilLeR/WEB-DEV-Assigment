@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { X, BookOpen, Clock, Award, Activity, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -20,6 +21,7 @@ export const QuickActionModal = ({
   onClose,
   onSuccess,
 }: QuickActionModalProps) => {
+  const router = useRouter();
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState("");
   const [activityType, setActivityType] = useState<"lesson" | "quiz" | "review" | "project">("lesson");
@@ -30,6 +32,7 @@ export const QuickActionModal = ({
 
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsSuccess(false);
       setErrorMsg("");
       // Fetch active courses for selection
@@ -75,7 +78,7 @@ export const QuickActionModal = ({
         setErrorMsg(data.error?.message || "Failed to log activity.");
       } else {
         setIsSuccess(true);
-        // Refresh dashboard stats after custom interval
+        router.refresh();
         if (onSuccess) onSuccess();
         setTimeout(() => {
           onClose();

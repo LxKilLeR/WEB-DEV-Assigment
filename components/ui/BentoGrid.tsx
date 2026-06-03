@@ -1,5 +1,9 @@
+"use client";
+
 import React from "react";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { staggerContainer } from "@/lib/motion/staggerVariants";
 
 interface BentoGridProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -7,14 +11,17 @@ interface BentoGridProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const BentoGrid = ({ children, className, ...props }: BentoGridProps) => {
   return (
-    <div
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
       className={cn(
-        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-max",
+        "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 auto-rows-max",
         className
       )}
-      {...props}
+      {...(props as Record<string, unknown>)}
     >
       {children}
-    </div>
+    </motion.div>
   );
 };

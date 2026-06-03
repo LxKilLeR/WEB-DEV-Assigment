@@ -39,12 +39,18 @@ export async function POST(request: NextRequest) {
 
     // Map history to Gemini's expected message schema: { role: 'user' | 'model', parts: [{ text: string }] }
     // Filter out the initial static assistant greeting so that conversation history starts with a 'user' message (Gemini validation constraint).
-    const formattedMessages = messages
-      .filter((msg: any, idx: number) => {
+    interface ChatMessage {
+      id: string;
+      text: string;
+      sender: "ai" | "user";
+    }
+
+    const formattedMessages = (messages as ChatMessage[])
+      .filter((msg, idx) => {
         if (idx === 0 && msg.sender === "ai") return false;
         return true;
       })
-      .map((msg: any) => ({
+      .map((msg) => ({
         role: msg.sender === "ai" ? "model" : "user",
         parts: [{ text: msg.text }],
       }));
@@ -81,10 +87,11 @@ export async function POST(request: NextRequest) {
         "Transfer-Encoding": "chunked",
       },
     });
-  } catch (error: any) {
-    console.error("[Chat API Error]", error);
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    console.error("[Chat API Error]", err);
     return NextResponse.json(
-      { error: error.message || "An unexpected error occurred during the chat session." },
+      { error: err.message || "An unexpected error occurred during the chat session." },
       { status: 500 }
     );
   }

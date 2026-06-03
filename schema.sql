@@ -27,10 +27,20 @@ CREATE TABLE IF NOT EXISTS public.courses (
   description      TEXT NOT NULL DEFAULT '',
   category         TEXT NOT NULL DEFAULT 'general',
   icon_name        TEXT NOT NULL DEFAULT 'BookOpen',
-  progress         INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
   estimated_hours  INTEGER NOT NULL DEFAULT 0,
   url              TEXT NOT NULL DEFAULT '#',
   created_at       TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc', now()) NOT NULL
+);
+
+-- 2b. User Courses (Enrollment & Progress tracking)
+CREATE TABLE IF NOT EXISTS public.user_courses (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id          UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  course_id        UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+  progress         INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+  completed_at     TIMESTAMP WITH TIME ZONE,
+  created_at       TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc', now()) NOT NULL,
+  UNIQUE(user_id, course_id)
 );
 
 -- 3. Activity Logs
@@ -62,6 +72,8 @@ CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON public.activity_logs(
 CREATE INDEX IF NOT EXISTS idx_activity_logs_course_id  ON public.activity_logs(course_id);
 CREATE INDEX IF NOT EXISTS idx_courses_category         ON public.courses(category);
 CREATE INDEX IF NOT EXISTS idx_study_stats_user_id      ON public.study_stats(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_courses_user_id     ON public.user_courses(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_courses_course_id   ON public.user_courses(course_id);
 
 -- ============================================================
 -- ROW LEVEL SECURITY
@@ -71,6 +83,7 @@ ALTER TABLE public.users          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.courses        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_logs  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.study_stats    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_courses   ENABLE ROW LEVEL SECURITY;
 
 -- Users: own row only
 CREATE POLICY "users_select_own"
@@ -90,6 +103,16 @@ CREATE POLICY "courses_select_authenticated"
   ON public.courses FOR SELECT
   TO authenticated
   USING (true);
+
+-- User Courses: own rows only
+CREATE POLICY "user_courses_select_own"
+  ON public.user_courses FOR SELECT
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "user_courses_upsert_own"
+  ON public.user_courses FOR ALL
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
 
 -- Activity Logs: own rows only
 CREATE POLICY "activity_logs_select_own"
@@ -140,55 +163,56 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- SEED DATA – Courses
 -- ============================================================
 
-INSERT INTO public.courses (id, title, description, category, icon_name, progress, estimated_hours, url) VALUES
+INSERT INTO public.courses (id, title, description, category, icon_name, estimated_hours, url) VALUES
 (
-  uuid_generate_v4(),
+  'a326b485-f12b-4221-a20c-03d159dbef45',
   'Advanced React Patterns',
   'Master compound components, render props, custom hooks, and performance optimization techniques used in production React apps.',
   'frontend',
   'Code2',
-  78,
   24,
   'https://react.dev'
 ),
 (
-  uuid_generate_v4(),
+  'b829c629-9e8c-4f11-9a72-cfb2742918bb',
   'Motion Design Fundamentals',
   'Learn physics-based animations, orchestration, gesture handling, and layout animations using Framer Motion.',
   'design',
   'PenTool',
-  42,
   12,
   'https://framer.com/motion'
 ),
 (
-  uuid_generate_v4(),
+  'c931d743-7f2d-4819-b2f4-f8b1c4b2a8d1',
   'Next.js Architecture',
   'Deep dive into App Router, Server Components, streaming, caching strategies, and Vercel deployment best practices.',
   'fullstack',
   'Layout',
-  12,
   18,
   'https://nextjs.org'
 ),
 (
-  uuid_generate_v4(),
+  'd441e852-c31a-4c28-bb73-fb9d7e5d2633',
   'TypeScript Mastery',
   'Advanced types, generics, conditional types, template literals, and building type-safe APIs from scratch.',
   'language',
   'Terminal',
-  100,
   30,
   'https://typescriptlang.org'
 ),
 (
-  uuid_generate_v4(),
+  'e552f963-8a22-4df1-8da1-ee0a98f73111',
   'Supabase & PostgreSQL',
   'Production database design, Row Level Security, Edge Functions, Realtime subscriptions, and Auth patterns.',
   'backend',
   'Database',
-  35,
   20,
   'https://supabase.com'
 )
-ON CONFLICT DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+  title = EXCLUDED.title,
+  description = EXCLUDED.description,
+  category = EXCLUDED.category,
+  icon_name = EXCLUDED.icon_name,
+  estimated_hours = EXCLUDED.estimated_hours,
+  url = EXCLUDED.url;

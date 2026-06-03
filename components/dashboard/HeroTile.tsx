@@ -1,59 +1,38 @@
 "use client";
 
+import { use } from "react";
 import { motion } from "framer-motion";
 import { Spotlight } from "@/components/ui/Spotlight";
 import { fadeUp } from "@/lib/motion/fadeUpVariants";
 import { Sparkles, Flame, BrainCircuit } from "lucide-react";
-import { useState, useEffect } from "react";
 import { NumberTicker } from "@/components/ui/NumberTicker";
+import type { User } from "@/types/user";
 
-export const HeroTile = () => {
-  const [greeting, setGreeting] = useState("Welcome back");
-  const [userName, setUserName] = useState("Raj");
-  const [streak, setStreak] = useState(12);
-  const [xp, setXp] = useState(320);
-  const [loading, setLoading] = useState(true);
+interface HeroTileProps {
+  profilePromise: Promise<User | null>;
+}
 
-  const fetchUserData = () => {
-    fetch("/api/users/me")
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.data) {
-          setUserName(resData.data.name || "Raj");
-          setStreak(resData.data.streak ?? 12);
-          setXp(resData.data.xp_points ?? 320);
-        }
-      })
-      .catch((err) => console.error("Error loading user profile:", err))
-      .finally(() => setLoading(false));
-  };
+export const HeroTile = ({ profilePromise }: HeroTileProps) => {
+  const profile = use(profilePromise);
 
-  useEffect(() => {
-    // Initial greeting calculations
-    const hour = new Date().getHours();
-    if (hour < 12) setGreeting("Good morning");
-    else if (hour < 18) setGreeting("Good afternoon");
-    else setGreeting("Good evening");
+  const hour = new Date().getHours();
+  let greeting = "Good morning";
+  if (hour >= 18) greeting = "Good evening";
+  else if (hour >= 12) greeting = "Good afternoon";
 
-    // Fetch actual user details
-    fetchUserData();
-
-    // Listen to live updates when activities are logged
-    window.addEventListener("activity-logged", fetchUserData);
-    return () => window.removeEventListener("activity-logged", fetchUserData);
-  }, []);
+  const userName = profile?.name || "Student";
+  const streak = profile?.streak ?? 0;
+  const xp = profile?.xp_points ?? 0;
 
   return (
     <motion.div
       variants={fadeUp}
-      initial="hidden"
-      animate="visible"
-      className="col-span-full md:col-span-2 lg:col-span-3"
+      className="col-span-full md:col-span-2 xl:col-span-3"
     >
       <Spotlight
         glowColor="rgba(168, 85, 247, 0.15)"
         glowRadius={400}
-        className="relative overflow-hidden group min-h-[220px] flex flex-col justify-end border-indigo-500/20"
+        className="relative overflow-hidden group min-h-[220px] flex flex-col justify-end border-indigo-500/20 w-full min-w-0"
       >
         {/* Animated Gradient Blob / Glowing Orb */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-[80px] group-hover:bg-indigo-500/20 transition-all duration-700 pointer-events-none animate-float" />
@@ -70,7 +49,7 @@ export const HeroTile = () => {
             <span className="text-[10px] font-bold uppercase tracking-wider">LearnOS AI active</span>
           </div>
 
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground flex flex-wrap items-center gap-2">
             <span>{greeting}, {userName}</span>
             <motion.span
               animate={{ rotate: [0, 15, -10, 15, 0] }}
@@ -82,7 +61,7 @@ export const HeroTile = () => {
           </h1>
 
           <p className="text-foreground/70 max-w-xl mt-1.5 text-xs md:text-sm leading-relaxed">
-            "Your learning velocity is in the top 5% this week. Master the advanced React patterns today to keep your streak burning bright."
+            &quot;Your learning velocity is in the top 5% this week. Master the advanced React patterns today to keep your streak burning bright.&quot;
           </p>
 
           {/* Counters & Stats row */}
@@ -92,11 +71,7 @@ export const HeroTile = () => {
               <Flame size={14} className="text-orange-400 fill-orange-400/20 animate-pulse" />
               <span className="text-foreground/60 font-medium">Streak:</span>
               <span className="text-orange-400 flex items-center">
-                {!loading ? (
-                  <NumberTicker value={streak} className="font-bold font-mono" suffix=" Days" />
-                ) : (
-                  <span className="font-mono">{streak} Days</span>
-                )}
+                <NumberTicker value={streak} className="font-bold font-mono" suffix=" Days" />
               </span>
             </div>
 
@@ -105,11 +80,7 @@ export const HeroTile = () => {
               <Sparkles size={14} className="text-amber-400 fill-amber-400/20" />
               <span className="text-foreground/60 font-medium">XP Earned:</span>
               <span className="text-amber-400">
-                {!loading ? (
-                  <NumberTicker value={xp} className="font-bold font-mono" suffix=" XP" />
-                ) : (
-                  <span className="font-mono">{xp} XP</span>
-                )}
+                <NumberTicker value={xp} className="font-bold font-mono" suffix=" XP" />
               </span>
             </div>
           </div>

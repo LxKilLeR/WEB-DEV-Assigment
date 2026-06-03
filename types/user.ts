@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { Database } from "./database";
 
-// ── Raw DB type ──────────────────────────────────────────────
+// Raw DB types
 export type UserRow = Database["public"]["Tables"]["users"]["Row"];
 export type StudyStatsRow = Database["public"]["Tables"]["study_stats"]["Row"];
 
-// ── Zod Schemas ──────────────────────────────────────────────
+// Zod Schemas
 export const UserSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1).max(100),
@@ -32,12 +32,12 @@ export const StudyStatsSchema = z.object({
   updated_at: z.string().datetime(),
 });
 
-// ── Domain Types ─────────────────────────────────────────────
+// Domain Types
 export type User = z.infer<typeof UserSchema>;
 export type UpdateUserInput = z.infer<typeof UpdateUserSchema>;
 export type StudyStats = z.infer<typeof StudyStatsSchema>;
 
-// ── Enriched view type ───────────────────────────────────────
+// Enriched view type
 export type UserWithStats = User & {
   stats: StudyStats | null;
 };

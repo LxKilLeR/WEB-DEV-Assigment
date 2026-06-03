@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-// ── Schemas ───────────────────────────────────────────────────
+// Schemas
 
 const SignInSchema = z.object({
   email: z.email({ error: "Please enter a valid email address." }),
@@ -20,7 +21,20 @@ export type AuthFormState = {
   message?: string;
 } | null;
 
-// ── Actions ───────────────────────────────────────────────────
+// Redirect Helper
+
+async function getRedirectUrl(): Promise<string> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (siteUrl) {
+    return `${siteUrl}/auth/callback`;
+  }
+  const headersList = await headers();
+  const host = headersList.get("host") || "localhost:3000";
+  const protocol = host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https";
+  return `${protocol}://${host}/auth/callback`;
+}
+
+// Actions
 
 export async function signIn(
   _: AuthFormState,
@@ -59,13 +73,14 @@ export async function signUp(
     return { errors: parsed.error.flatten().fieldErrors as Record<string, string[]> };
   }
 
+  const redirectUrl = await getRedirectUrl();
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.name },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/callback`,
+      emailRedirectTo: redirectUrl,
     },
   });
 
@@ -77,11 +92,12 @@ export async function signUp(
 }
 
 export async function signInWithGoogle() {
+  const redirectUrl = await getRedirectUrl();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/callback`,
+      redirectTo: redirectUrl,
     },
   });
 

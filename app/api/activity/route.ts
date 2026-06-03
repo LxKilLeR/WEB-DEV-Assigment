@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getActivityLogs, getCurrentUserStats, getCurrentUser } from "@/lib/supabase/queries";
 import { insertActivityLog, updateCurrentUser, upsertStudyStats } from "@/lib/supabase/mutations";
-import { requireAuth } from "@/lib/supabase/auth";
+import { apiRequireAuth } from "@/lib/supabase/auth";
 import {
   CreateActivityLogSchema,
   ActivityQuerySchema,
@@ -11,7 +11,7 @@ import { ok, err, paginated } from "@/types/api";
 // GET /api/activity
 export async function GET(request: NextRequest) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const { searchParams } = request.nextUrl;
     const parsed = ActivityQuerySchema.safeParse({
@@ -32,17 +32,17 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(paginated(logs, logs.length, limit, offset));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Failed to fetch activity"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Failed to fetch activity"), { status: 500 });
   }
 }
 
 // POST /api/activity
 export async function POST(request: NextRequest) {
   try {
-    const authUser = await requireAuth();
+    const authUser = await apiRequireAuth();
 
     const body = await request.json();
     const parsed = CreateActivityLogSchema.safeParse(body);
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(err("Failed to log activity"), { status: 500 });
     }
 
-    // ── Update Study Stats and User XP ────────────────────────────
+    // Update Study Stats and User XP
     const [currentStats, currentUser] = await Promise.all([
       getCurrentUserStats(),
       getCurrentUser(),
@@ -90,9 +90,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(ok(log), { status: 201 });
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }

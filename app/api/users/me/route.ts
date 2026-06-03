@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/supabase/queries";
 import { updateCurrentUser } from "@/lib/supabase/mutations";
-import { requireAuth } from "@/lib/supabase/auth";
+import { apiRequireAuth } from "@/lib/supabase/auth";
 import { UpdateUserSchema } from "@/types/user";
 import { ok, err } from "@/types/api";
 
 // GET /api/users/me
 export async function GET() {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const user = await getCurrentUser();
     if (!user) {
@@ -19,17 +19,17 @@ export async function GET() {
 
     return NextResponse.json(ok(user));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Failed to fetch user"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Failed to fetch user"), { status: 500 });
   }
 }
 
 // PATCH /api/users/me
 export async function PATCH(request: NextRequest) {
   try {
-    await requireAuth();
+    await apiRequireAuth();
 
     const body = await request.json();
     const parsed = UpdateUserSchema.safeParse(body);
@@ -49,9 +49,9 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json(ok(user));
   } catch (e) {
-    if (e instanceof Error && e.message !== "NEXT_REDIRECT") {
-      return NextResponse.json(err("Internal server error"), { status: 500 });
+    if (e instanceof Error && e.message === "UNAUTHORIZED") {
+      return NextResponse.json(err("Unauthorized request", "UNAUTHORIZED"), { status: 401 });
     }
-    throw e;
+    return NextResponse.json(err("Internal server error"), { status: 500 });
   }
 }

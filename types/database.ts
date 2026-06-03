@@ -47,7 +47,6 @@ export interface Database {
           description: string;
           category: string;
           icon_name: string;
-          progress: number;
           estimated_hours: number;
           url: string;
           created_at: string;
@@ -58,7 +57,6 @@ export interface Database {
           description?: string;
           category?: string;
           icon_name?: string;
-          progress?: number;
           estimated_hours?: number;
           url?: string;
           created_at?: string;
@@ -68,9 +66,30 @@ export interface Database {
           description?: string;
           category?: string;
           icon_name?: string;
-          progress?: number;
           estimated_hours?: number;
           url?: string;
+        };
+      };
+      user_courses: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_id: string;
+          progress: number;
+          completed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_id: string;
+          progress?: number;
+          completed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          progress?: number;
+          completed_at?: string | null;
         };
       };
       activity_logs: {

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { StaggeredGrid } from "@/components/motion/StaggeredGrid";
+import { BentoGrid } from "@/components/ui/BentoGrid";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SkeletonTile } from "@/components/ui/SkeletonTile";
 import { HeroTile } from "@/components/dashboard/HeroTile";
@@ -7,42 +7,47 @@ import { CourseTiles } from "@/components/dashboard/CourseTiles";
 import { ActivityTile } from "@/components/dashboard/ActivityTile";
 import { AIInsightsPanel } from "@/components/dashboard/AIInsightsPanel";
 import { StatsTile } from "@/components/dashboard/StatsTile";
+import { getCourses, getCurrentUser, getCurrentUserStats, getActivityLogs } from "@/lib/supabase/queries";
+import { requireAuth } from "@/lib/supabase/auth";
 
-/**
- * Dashboard root — async Server Component.
- *
- * Data is NOT awaited here; promises are passed into each tile
- * which suspends individually inside its own Suspense boundary.
- * This maximises streaming: the static shell (heading, grid layout)
- * renders instantly while each section loads in parallel.
- */
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+// Dashboard layout - fetches data in parallel and streams it using React 19 Suspense
+export default async function Home() {
+  await requireAuth();
+
+  // Fetch page data in parallel
+  const profilePromise = getCurrentUser();
+  const statsPromise = getCurrentUserStats();
+  const activityPromise = getActivityLogs(150);
+  const coursesPromise = getCourses();
+
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen">
+    <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen overflow-x-hidden min-w-0">
       <SectionHeading
         title="Dashboard"
         description="Your learning overview and AI-driven insights."
       />
 
-      <StaggeredGrid>
-        {/* Hero — suspends on greeting logic only, very fast */}
-        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 lg:col-span-3 min-h-[220px]" lines={2} />}>
-          <HeroTile />
+      <BentoGrid>
+        {/* Hero — suspends independently */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 xl:col-span-3 min-h-[220px]" lines={2} />}>
+          <HeroTile profilePromise={profilePromise} />
         </Suspense>
 
-        {/* Stats — suspends on study_stats query */}
-        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 lg:col-span-1 min-h-[180px]" lines={4} />}>
-          <StatsTile />
+        {/* Stats — suspends independently */}
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-1 xl:col-span-1 min-h-[180px]" lines={4} />}>
+          <StatsTile statsPromise={statsPromise} />
         </Suspense>
 
         {/* AI Insights — independent boundary */}
-        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 min-h-[180px]" lines={3} />}>
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-1 xl:col-span-2 min-h-[180px]" lines={3} />}>
           <AIInsightsPanel />
         </Suspense>
 
         {/* Activity Heatmap — independent boundary */}
-        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 min-h-[160px]" lines={2} />}>
-          <ActivityTile />
+        <Suspense fallback={<SkeletonTile className="col-span-full md:col-span-2 xl:col-span-2 min-h-[160px]" lines={2} />}>
+          <ActivityTile activityPromise={activityPromise} />
         </Suspense>
 
         {/* Courses — each card suspends independently */}
@@ -51,9 +56,9 @@ export default function Home() {
             {[...Array(4)].map((_, i) => <SkeletonTile key={i} lines={3} />)}
           </>
         }>
-          <CourseTiles />
+          <CourseTiles coursesPromise={coursesPromise} />
         </Suspense>
-      </StaggeredGrid>
+      </BentoGrid>
     </div>
   );
 }

@@ -94,7 +94,7 @@ export const NotificationsDropdown = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 15, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="absolute right-0 mt-2 w-80 md:w-96 rounded-2xl border border-white/10 bg-zinc-950/80 backdrop-blur-2xl p-4 shadow-2xl z-50 overflow-hidden"
+            className="absolute right-0 mt-2 w-[calc(100vw-32px)] sm:w-80 md:w-96 rounded-2xl border border-white/10 bg-zinc-950/80 backdrop-blur-2xl p-4 shadow-2xl z-50 overflow-hidden"
           >
             {/* Background lighting */}
             <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />

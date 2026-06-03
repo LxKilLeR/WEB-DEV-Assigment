@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { Database } from "./database";
 
-// ── Raw DB type ──────────────────────────────────────────────
+// Raw DB type
 export type ActivityLogRow =
   Database["public"]["Tables"]["activity_logs"]["Row"];
 
-// ── Zod Schemas ──────────────────────────────────────────────
+// Zod Schemas
 export const ActivityTypeEnum = z.enum([
   "lesson",
   "quiz",
@@ -35,7 +35,7 @@ export const ActivityQuerySchema = z.object({
   course_id: z.string().uuid().optional(),
 });
 
-// ── Domain Types ─────────────────────────────────────────────
+// Domain Types
 export type ActivityType = z.infer<typeof ActivityTypeEnum>;
 export type ActivityLog = z.infer<typeof ActivityLogSchema>;
 export type CreateActivityLogInput = z.infer<typeof CreateActivityLogSchema>;

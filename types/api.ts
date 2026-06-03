@@ -30,7 +30,7 @@ export type PaginatedResponse<T> = {
   error: null;
 };
 
-// ── Factory helpers (used in Route Handlers) ─────────────────
+// Factory helpers
 
 export function ok<T>(data: T): ApiSuccess<T> {
   return { data, error: null };

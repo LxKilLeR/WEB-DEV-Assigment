@@ -65,7 +65,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-4xl mx-auto w-full min-h-screen">
+    <div className="p-4 sm:p-6 md:p-10 max-w-4xl mx-auto w-full min-h-screen overflow-x-hidden min-w-0">
       <SectionHeading
         title="Settings"
         description="Configure your learning profile and dashboard preferences."

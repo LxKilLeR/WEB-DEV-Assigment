@@ -13,15 +13,11 @@ import {
   BookOpen, 
   Search, 
   Clock, 
-  CheckCircle,
-  Plus,
   Sparkles,
   Cpu,
-  Layers,
   TrendingUp,
   Bot,
-  ArrowRight,
-  BookMarked
+  ArrowRight
 } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { LinkPreview } from "@/components/ui/link-preview";
@@ -143,7 +139,7 @@ export default function CoursesPage() {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen relative overflow-hidden select-none">
+    <div className="p-4 sm:p-6 md:p-10 max-w-7xl mx-auto w-full min-h-screen relative overflow-hidden select-none max-w-full min-w-0">
       {/* Background visual glows */}
       <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-10 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-[120px] pointer-events-none" />
@@ -267,7 +263,7 @@ export default function CoursesPage() {
 
         {/* Content Section */}
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="h-44 rounded-2xl border border-white/5 bg-zinc-950/40 backdrop-blur-md animate-pulse p-6">
                 <div className="h-8 w-8 bg-white/10 rounded-lg mb-4" />
@@ -289,7 +285,7 @@ export default function CoursesPage() {
             </div>
             <h3 className="text-sm font-bold text-foreground mb-1 capitalize">No active {categoryFilter} modules found</h3>
             <p className="text-[11px] text-foreground/50 leading-relaxed mb-6 max-w-sm">
-              We don't have enrolled courses for this filter yet. Ask the AI assistant to outline a personalized curriculum path instantly.
+              We don&apos;t have enrolled courses for this filter yet. Ask the AI assistant to outline a personalized curriculum path instantly.
             </p>
             <LiquidGlassButton
               onClick={() => triggerAICopilot(`Outline a structured custom syllabus for studying ${categoryFilter} concepts from beginner to advanced level.`)}
@@ -310,7 +306,7 @@ export default function CoursesPage() {
                 transition: { staggerChildren: 0.05 }
               }
             }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
           >
             <AnimatePresence mode="popLayout">
               {filteredCourses.map((c, idx) => {

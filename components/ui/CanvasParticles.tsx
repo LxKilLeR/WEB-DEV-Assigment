@@ -1,12 +1,25 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback } from "react";
 
 interface CanvasParticlesProps {
   quantity?: number;
   staticity?: number;
   ease?: number;
   refresh?: boolean;
+}
+
+interface Circle {
+  x: number;
+  y: number;
+  translateX: number;
+  translateY: number;
+  size: number;
+  alpha: number;
+  targetAlpha: number;
+  dx: number;
+  dy: number;
+  color: string;
 }
 
 export const CanvasParticles = ({
@@ -18,69 +31,14 @@ export const CanvasParticles = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const context = useRef<CanvasRenderingContext2D | null>(null);
-  const circles = useRef<any[]>([]);
+  const circles = useRef<Circle[]>([]);
   const mouse = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const canvasSize = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const dpr = typeof window !== "undefined" ? window.devicePixelRatio : 1;
 
-  useEffect(() => {
-    if (canvasRef.current) {
-      context.current = canvasRef.current.getContext("2d");
-    }
-    initCanvas();
-    animate();
-    window.addEventListener("resize", initCanvas);
+  // Helper functions
 
-    return () => {
-      window.removeEventListener("resize", initCanvas);
-    };
-  }, []);
-
-  useEffect(() => {
-    onMouseMove();
-  }, []);
-
-  useEffect(() => {
-    initCanvas();
-  }, [refresh]);
-
-  const initCanvas = () => {
-    resizeCanvas();
-    drawParticles();
-  };
-
-  const onMouseMove = () => {
-    if (typeof window === "undefined") return;
-    const handleMouseMove = (event: MouseEvent) => {
-      if (canvasRef.current) {
-        const rect = canvasRef.current.getBoundingClientRect();
-        const { clientX, clientY } = event;
-        const x = clientX - rect.left - canvasSize.current.w / 2;
-        const y = clientY - rect.top - canvasSize.current.h / 2;
-        mouse.current.x = x;
-        mouse.current.y = y;
-      }
-    };
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-    };
-  };
-
-  const resizeCanvas = () => {
-    if (canvasContainerRef.current && canvasRef.current && context.current) {
-      circles.current = [];
-      canvasSize.current.w = canvasContainerRef.current.offsetWidth;
-      canvasSize.current.h = canvasContainerRef.current.offsetHeight;
-      canvasRef.current.width = canvasSize.current.w * dpr;
-      canvasRef.current.height = canvasSize.current.h * dpr;
-      canvasRef.current.style.width = `${canvasSize.current.w}px`;
-      canvasRef.current.style.height = `${canvasSize.current.h}px`;
-      context.current.scale(dpr, dpr);
-    }
-  };
-
-  const circleParams = (): any => {
+  const circleParams = useCallback((): Circle => {
     const x = Math.floor(Math.random() * canvasSize.current.w);
     const y = Math.floor(Math.random() * canvasSize.current.h);
     const translateX = 0;
@@ -103,9 +61,9 @@ export const CanvasParticles = ({
       dy,
       color,
     };
-  };
+  }, []);
 
-  const drawCircle = (circle: any, update = false) => {
+  const drawCircle = useCallback((circle: Circle, update = false) => {
     if (context.current) {
       const { x, y, translateX, translateY, size, alpha, color } = circle;
       context.current.translate(translateX, translateY);
@@ -119,56 +77,118 @@ export const CanvasParticles = ({
         circles.current.push(circle);
       }
     }
-  };
+  }, [dpr]);
 
-  const drawParticles = () => {
+  const drawParticles = useCallback(() => {
     for (let i = 0; i < quantity; i++) {
       const circle = circleParams();
       drawCircle(circle);
     }
-  };
+  }, [quantity, circleParams, drawCircle]);
 
-  const animate = () => {
-    if (context.current) {
-      context.current.clearRect(
-        0,
-        0,
-        canvasSize.current.w,
-        canvasSize.current.h
-      );
-      circles.current.forEach((circle: any, i: number) => {
-        // Ease the alpha
-        const edge = [
-          circle.x + circle.translateX - circle.size, // left
-          canvasSize.current.w - circle.x - circle.translateX - circle.size, // right
-          circle.y + circle.translateY - circle.size, // top
-          canvasSize.current.h - circle.y - circle.translateY - circle.size, // bottom
-        ];
-        const closestEdge = edge.reduce((a, b) => Math.min(a, b));
-        const remAlpha = circle.targetAlpha;
-        if (closestEdge < 0) {
-          circle.alpha -= 0.02;
-          if (circle.alpha <= 0) {
-            circles.current[i] = circleParams();
-          }
-        } else if (circle.alpha < remAlpha) {
-          circle.alpha += 0.02;
-        }
-
-        circle.x += circle.dx;
-        circle.y += circle.dy;
-        
-        // Add subtle mouse parallax
-        circle.translateX +=
-          (mouse.current.x / staticity - circle.translateX) / ease;
-        circle.translateY +=
-          (mouse.current.y / staticity - circle.translateY) / ease;
-
-        drawCircle(circle, true);
-      });
+  const resizeCanvas = useCallback(() => {
+    if (canvasContainerRef.current && canvasRef.current && context.current) {
+      circles.current = [];
+      canvasSize.current.w = canvasContainerRef.current.offsetWidth;
+      canvasSize.current.h = canvasContainerRef.current.offsetHeight;
+      canvasRef.current.width = canvasSize.current.w * dpr;
+      canvasRef.current.height = canvasSize.current.h * dpr;
+      canvasRef.current.style.width = `${canvasSize.current.w}px`;
+      canvasRef.current.style.height = `${canvasSize.current.h}px`;
+      context.current.scale(dpr, dpr);
     }
-    requestAnimationFrame(animate);
-  };
+  }, [dpr]);
+
+  const initCanvas = useCallback(() => {
+    resizeCanvas();
+    drawParticles();
+  }, [resizeCanvas, drawParticles]);
+
+  const onMouseMove = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const handleMouseMove = (event: MouseEvent) => {
+      // Eliminate layout thrashing by using canvasSize dimensions directly
+      const x = event.clientX - canvasSize.current.w / 2;
+      const y = event.clientY - canvasSize.current.h / 2;
+      mouse.current.x = x;
+      mouse.current.y = y;
+    };
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+    };
+  }, []);
+
+  // React hooks & effects
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      context.current = canvasRef.current.getContext("2d");
+    }
+    initCanvas();
+
+    let animationFrameId: number;
+    const animate = () => {
+      if (context.current) {
+        context.current.clearRect(
+          0,
+          0,
+          canvasSize.current.w,
+          canvasSize.current.h
+        );
+        circles.current.forEach((circle: Circle, i: number) => {
+          // Ease the alpha
+          const edge = [
+            circle.x + circle.translateX - circle.size, // left
+            canvasSize.current.w - circle.x - circle.translateX - circle.size, // right
+            circle.y + circle.translateY - circle.size, // top
+            canvasSize.current.h - circle.y - circle.translateY - circle.size, // bottom
+          ];
+          const closestEdge = edge.reduce((a, b) => Math.min(a, b));
+          const remAlpha = circle.targetAlpha;
+          if (closestEdge < 0) {
+            circle.alpha -= 0.02;
+            if (circle.alpha <= 0) {
+              circles.current[i] = circleParams();
+            }
+          } else if (circle.alpha < remAlpha) {
+            circle.alpha += 0.02;
+          }
+
+          circle.x += circle.dx;
+          circle.y += circle.dy;
+          
+          // Add subtle mouse parallax
+          circle.translateX +=
+            (mouse.current.x / staticity - circle.translateX) / ease;
+          circle.translateY +=
+            (mouse.current.y / staticity - circle.translateY) / ease;
+
+          drawCircle(circle, true);
+        });
+      }
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animate();
+    window.addEventListener("resize", initCanvas);
+
+    return () => {
+      window.removeEventListener("resize", initCanvas);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [initCanvas, staticity, ease, circleParams, drawCircle]);
+
+  useEffect(() => {
+    const cleanup = onMouseMove();
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [onMouseMove]);
+
+  useEffect(() => {
+    initCanvas();
+  }, [refresh, initCanvas]);
 
   return (
     <div

@@ -1,17 +1,12 @@
 "use client";
 
+import { use } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Spotlight } from "@/components/ui/Spotlight";
 import { fadeUp } from "@/lib/motion/fadeUpVariants";
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { Calendar, Info } from "lucide-react";
-
-type ActivityLog = {
-  id: string;
-  completed_minutes: number;
-  activity_type: string;
-  created_at: string;
-};
+import type { ActivityLog } from "@/types/activity";
 
 type TooltipData = {
   date: string;
@@ -21,29 +16,14 @@ type TooltipData = {
   y: number;
 } | null;
 
-export const ActivityTile = () => {
-  const [logs, setLogs] = useState<ActivityLog[]>([]);
-  const [loading, setLoading] = useState(true);
+interface ActivityTileProps {
+  activityPromise: Promise<ActivityLog[]>;
+}
+
+export const ActivityTile = ({ activityPromise }: ActivityTileProps) => {
+  const logs = use(activityPromise);
   const [hoveredCell, setHoveredCell] = useState<TooltipData>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  const fetchLogs = () => {
-    fetch("/api/activity?limit=150")
-      .then((res) => res.json())
-      .then((resData) => {
-        if (resData.data) {
-          setLogs(resData.data);
-        }
-      })
-      .catch((err) => console.error("Error loading activity logs:", err))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchLogs();
-    window.addEventListener("activity-logged", fetchLogs);
-    return () => window.removeEventListener("activity-logged", fetchLogs);
-  }, []);
 
   // Map of date string YYYY-MM-DD -> total minutes and type summaries
   const activityMap: Record<string, { minutes: number; types: Set<string> }> = {};
@@ -54,7 +34,9 @@ export const ActivityTile = () => {
       activityMap[dateStr] = { minutes: 0, types: new Set() };
     }
     activityMap[dateStr].minutes += log.completed_minutes;
-    activityMap[dateStr].types.add(log.activity_type);
+    if (log.activity_type) {
+      activityMap[dateStr].types.add(log.activity_type);
+    }
   });
 
   const getIntensity = (mins: number) => {
@@ -102,14 +84,12 @@ export const ActivityTile = () => {
   return (
     <motion.div
       variants={fadeUp}
-      initial="hidden"
-      animate="visible"
-      className="col-span-full md:col-span-2"
+      className="col-span-full md:col-span-2 xl:col-span-2"
     >
       <Spotlight
         glowColor="rgba(99, 102, 241, 0.12)"
         glowRadius={300}
-        className="h-full border-white/5 bg-zinc-950/40 relative"
+        className="h-full border-white/5 bg-zinc-950/40 relative w-full min-w-0 overflow-hidden"
       >
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2 text-foreground/85">

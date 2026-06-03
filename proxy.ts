@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // ── Skip auth if Supabase is not configured yet ──────────────
+  // Skip auth if Supabase is not configured yet
   // This lets the app run locally before credentials are set up.
   if (
     !supabaseUrl ||
@@ -67,7 +67,7 @@ export async function proxy(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // ── Protect /api/* — return 401 JSON ────────────────────────
+  // Protect API routes
   if (pathname.startsWith("/api/") && !user) {
     return NextResponse.json(
       { data: null, error: { message: "Unauthorized", code: "UNAUTHORIZED" } },
@@ -75,7 +75,7 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // ── Protect dashboard root — redirect to login ───────────────
+  // Protect dashboard root
   const isAuthRoute = pathname.startsWith("/auth/");
   if (!user && !isAuthRoute) {
     const loginUrl = new URL("/auth/login", request.url);
@@ -83,7 +83,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // ── Redirect logged-in users away from auth pages ────────────
+  // Redirect logged-in users away from auth pages
   if (user && isAuthRoute) {
     return NextResponse.redirect(new URL("/", request.url));
   }
